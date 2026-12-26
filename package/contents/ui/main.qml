@@ -28,9 +28,11 @@ PlasmoidItem {
     readonly property bool inPanel: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
                                     || Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property bool panelPopupEnabled: Plasmoid.configuration.panelPopupEnabled
-    onExpandedChanged: {
-        if (expanded && inPanel && !panelPopupEnabled) {
-            expanded = false;
+    // root.expanded, not expanded: the signal has a parameter of that name,
+    // and assigning to it would leave the property unchanged
+    onExpandedChanged: () => {
+        if (root.expanded && root.inPanel && !root.panelPopupEnabled) {
+            root.expanded = false;
         }
     }
     // Disabled while open: close it
