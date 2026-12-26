@@ -5,7 +5,8 @@ import QtQuick.Shapes
 
 /* The Cards layout: a half-circle gauge with the countdown to the next
  * prayer in it, filling up from the previous prayer to the next, above one
- * card per prayer, three to a row.
+ * card per prayer in two rows: three to a row, or four and three when
+ * there are seven.
  *
  * Only QtQuick is used here and everything it shows comes in through the
  * properties below, like SundialView. It always fills the space it is
@@ -16,13 +17,14 @@ Item {
     id: cards
 
     /* ----------------------------- input ----------------------------- */
-    property var times: null          // ["HH:MM" x 6], Fajr..Isha incl. sunrise
+    property var times: null          // ["HH:MM"], first prayer..Isha incl. sunrise,
+                                      // then the one next to the first prayer, if any
     property var names: []            // prayer names, same order
     property var timeLabels: []       // times as displayed (12/24 h)
     property int nextIndex: -1
     property string countdownText: ""
     property real progress: 0         // 0..1 from the previous prayer to the next
-    property bool showSunrise: true
+    property var shownIndexes: [0, 1, 2, 3, 4, 5]  // which of them, in order
     property bool boldNext: true
 
     property string fontFamily: ""
@@ -36,15 +38,14 @@ Item {
     readonly property bool hasTimes: times !== null && times !== undefined
                                      && times.length >= 6
 
-    // Prayers shown, in order; the first three make the top row
-    readonly property var shownIndexes: showSunrise ? [0, 1, 2, 3, 4, 5] : [0, 2, 3, 4, 5]
-    readonly property var topRow: shownIndexes.slice(0, 3)
-    readonly property var bottomRow: shownIndexes.slice(3)
+    readonly property int columns: shownIndexes.length > 6 ? 4 : 3
+    readonly property var topRow: shownIndexes.slice(0, columns)
+    readonly property var bottomRow: shownIndexes.slice(columns)
 
     readonly property real gap: Math.max(2, Math.round(4 * sizeScale))
     readonly property real cardPad: Math.max(2, Math.round(4 * sizeScale))
     readonly property real stroke: Math.max(4, Math.round(8 * sizeScale))
-    readonly property real cellWidth: Math.max(1, (width - gap * 2) / 3)
+    readonly property real cellWidth: Math.max(1, (width - gap * (columns - 1)) / columns)
 
     readonly property real nameRatio: 0.9
     readonly property real timeRatio: 1.25
@@ -192,7 +193,8 @@ Item {
         required property int modelData
         readonly property int prayerIndex: modelData
         readonly property bool isNext: prayerIndex === cards.nextIndex
-        readonly property bool isSunrise: prayerIndex === 1
+        // Sunrise, or Subh or Imsak next to the first prayer
+        readonly property bool isMinor: prayerIndex === 1 || prayerIndex === 6
 
         width: cards.cellWidth
         height: cards.cardHeight
@@ -203,7 +205,7 @@ Item {
         Column {
             anchors.centerIn: parent
             width: parent.width - cards.cardPad * 2
-            opacity: card.isSunrise ? 0.65 : 1
+            opacity: card.isMinor ? 0.65 : 1
 
             Text {
                 width: parent.width
