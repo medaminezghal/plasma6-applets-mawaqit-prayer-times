@@ -91,7 +91,7 @@ Scroll sideways to see them all.
 
 Each mosque page on mawaqit.net embeds a `confData` JSON object containing
 the full annual prayer calendar. The widget downloads your mosque's page
-once, extracts that object with a string-aware brace-balanced parser, and
+once, extracts that object (decoding it when the page carries it encoded) and
 caches the calendar in the widget configuration. Everything else — today's
 times, the next prayer, the countdown — is computed locally.
 

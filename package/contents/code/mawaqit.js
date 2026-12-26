@@ -36,10 +36,69 @@ function extractConfData(html) {
     return null;
 }
 
-/** Mosque display name from the page <title>: "Name | Mawaqit - ..." */
+/* ----------------------- encoded confData ----------------------------- *
+ * The regular mosque pages now carry confData encoded (seen in December
+ * 2026), in
+ * <script type="application/octet-stream" id="screen-payload">: base64 of
+ * a 16-byte IV followed by the JSON, each byte XORed with the IV and with
+ * a fixed key. The key is in Mawaqit's own public page script (the
+ * /build/*.js file that mentions "screen-payload"); if they change it,
+ * copy the new one here.
+ * --------------------------------------------------------------------- */
+
+var PAYLOAD_KEY = "k3Yq9vT2mW8xR4pL7nB1cZ6hJ0sD5fGa";
+var PAYLOAD_IV_LENGTH = 16;
+var BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/** Base64 to an array of bytes. Not Qt.atob(): it returns the bytes read
+ * as text, which corrupts binary data. */
+function base64Bytes(text) {
+    var bytes = [];
+    var buffer = 0, bits = 0;
+    for (var i = 0; i < text.length; i++) {
+        var value = BASE64.indexOf(text[i]);
+        if (value < 0) continue; // padding, line breaks
+        buffer = ((buffer << 6) | value) & 0xffff;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            bytes.push((buffer >> bits) & 0xff);
+        }
+    }
+    return bytes;
+}
+
+/** The confData JSON decoded from the page's screen-payload, or null when
+ * the page has none. With a wrong key the result is not valid JSON. */
+function decodePayload(html) {
+    var m = html.match(/<script\b[^>]*\bid\s*=\s*["']?screen-payload\b[^>]*>([^<]*)</i);
+    if (!m) return null;
+    var bytes = base64Bytes(m[1]);
+    if (bytes.length <= PAYLOAD_IV_LENGTH) return null;
+    var json = "";
+    for (var i = PAYLOAD_IV_LENGTH; i < bytes.length; i++) {
+        var o = i - PAYLOAD_IV_LENGTH;
+        // The JSON is plain ASCII (other characters are \u escapes)
+        json += String.fromCharCode(bytes[i] ^ bytes[o % PAYLOAD_IV_LENGTH]
+                                    ^ PAYLOAD_KEY.charCodeAt(o % PAYLOAD_KEY.length));
+    }
+    return json;
+}
+
+/** Text with the HTML entities of the page (&#039;, &amp;, ...) decoded. */
+function decodeEntities(text) {
+    var named = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+    return text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos));/gi, function (m, dec, hex, name) {
+        if (name) return named[name.toLowerCase()];
+        return String.fromCodePoint(dec ? parseInt(dec, 10) : parseInt(hex, 16));
+    });
+}
+
+/** Mosque display name from the page <title>: "Name | Mawaqit - ...". The
+ * encoded confData has no name, so this is where it comes from. */
 function extractTitle(html) {
     var m = html.match(/<title>\s*([^<|]+?)\s*\|/i);
-    return m ? m[1].trim() : "";
+    return m ? decodeEntities(m[1]).trim() : "";
 }
 
 /* ---------------------------- hidden word ----------------------------- *
@@ -139,7 +198,7 @@ function requestConf(path, fallbackName, notFound, onSuccess, onError) {
     xhr.onreadystatechange = function () {
         if (xhr.readyState !== XMLHttpRequest.DONE) return;
         if (xhr.status === 200) {
-            var raw = extractConfData(xhr.responseText);
+            var raw = extractConfData(xhr.responseText) || decodePayload(xhr.responseText);
             if (!raw) {
                 onError("confData not found on page (Mawaqit may have changed their layout)");
                 return;
