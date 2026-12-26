@@ -17,14 +17,15 @@ Item {
     id: view
 
     /* ----------------------------- input ----------------------------- */
-    property var times: null          // ["HH:MM" x 6], to fade the prayers already past
+    property var times: null          // ["HH:MM"], to fade the prayers already past
     property real minutes: 0          // minutes since midnight
-    property var names: []            // prayer names, Fajr..Isha incl. sunrise
+    property var names: []            // first prayer..Isha incl. sunrise, then the one
+                                      // next to the first prayer, if any
     property var timeLabels: []       // times as displayed (12/24 h)
     property int nextIndex: -1
     property string countdownText: ""
     property real progress: 0         // 0..1 from the previous prayer to the next
-    property bool showSunrise: true
+    property var shownIndexes: [0, 1, 2, 3, 4, 5]  // which of them, in order
     property bool boldNext: true
 
     property string fontFamily: ""
@@ -37,10 +38,9 @@ Item {
     readonly property real textBottom: countdownBlock.y + countdownBlock.height
 
     /* --------------------------- derived ----------------------------- */
-    readonly property var shownIndexes: showSunrise ? [0, 1, 2, 3, 4, 5] : [0, 2, 3, 4, 5]
     readonly property real gap: Math.max(3, Math.round(6 * sizeScale))
     readonly property real cardGap: Math.max(2, Math.round(4 * sizeScale))
-    // Little side padding: with six cards side by side every pixel goes to the times
+    // Little side padding: with six or seven cards side by side every pixel goes to the times
     readonly property real cardPad: Math.max(1, Math.round(2 * sizeScale))
     readonly property real cellWidth: Math.max(1, (width - cardGap * (shownIndexes.length - 1))
                                                   / shownIndexes.length)
@@ -175,7 +175,8 @@ Item {
                 id: card
                 required property int modelData
                 readonly property bool isNext: modelData === view.nextIndex
-                readonly property bool isSunrise: modelData === 1
+                // Sunrise, or Subh or Imsak next to the first prayer
+                readonly property bool isMinor: modelData === 1 || modelData === 6
                 // Past today; before Fajr the whole day is still ahead
                 readonly property bool isPast: {
                     if (isNext || !view.times || view.times.length < 6) {
@@ -197,7 +198,7 @@ Item {
                 Column {
                     anchors.centerIn: parent
                     width: parent.width - view.cardPad * 2
-                    opacity: card.isSunrise ? 0.6 : 1
+                    opacity: card.isMinor ? 0.6 : 1
 
                     Text {
                         width: parent.width

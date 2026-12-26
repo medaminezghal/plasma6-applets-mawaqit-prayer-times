@@ -48,6 +48,11 @@ exact timetable your mosque publishes on [mawaqit.net](https://mawaqit.net)
 - **Localized prayer names**: English, العربية, Français, or follow the
   system language
 - 12/24-hour format (with ص/م in Arabic), optional sunrise (Shuruq) row
+- **Imsak**: if your mosque publishes it a few minutes before Fajr, the
+  Classic, Sundial, Cards and Horizon layouts can show it. Some mosques, in
+  Türkiye for example, list Imsak and Subh (Sabah) as two separate times;
+  Imsak is then the first prayer, in the panel and the countdown too, and
+  Subh an optional time after it, like sunrise
 
 ## Gallery
 

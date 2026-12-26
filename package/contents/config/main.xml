@@ -44,6 +44,14 @@
             <label>Show sunrise (shuruq) row in the full view</label>
             <default>true</default>
         </entry>
+        <entry name="showImsak" type="Bool">
+            <label>Show Imsak in the full view when the mosque sets it some minutes before Fajr. On days that list both Imsak and Subh, Imsak is the first prayer and always shown</label>
+            <default>true</default>
+        </entry>
+        <entry name="showSubh" type="Bool">
+            <label>Show Subh in the full view on days that list both Imsak and Subh</label>
+            <default>true</default>
+        </entry>
         <entry name="showCountdownInPanel" type="Bool">
             <label>Show countdown next to the prayer name in the panel</label>
             <default>true</default>
@@ -69,6 +77,12 @@
         <entry name="cachedHijriForce30" type="Bool">
             <label>Mosque-provided hijriDateForceTo30 flag from confData</label>
             <default>false</default>
+        </entry>
+
+        <!-- Imsak (mosque-provided, cached from confData) -->
+        <entry name="cachedImsakMinutes" type="Int">
+            <label>Mosque-provided imsakNbMinBeforeFajr from confData, 0 for none</label>
+            <default>0</default>
         </entry>
 
         <!-- Appearance -->

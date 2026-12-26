@@ -215,7 +215,9 @@ function requestConf(path, fallbackName, notFound, onSuccess, onError) {
                     jumua: conf.jumua || null,
                     hijriAdjustment: (typeof conf.hijriAdjustment === "number")
                                      ? conf.hijriAdjustment : 0,
-                    hijriForce30: conf.hijriDateForceTo30 === true
+                    hijriForce30: conf.hijriDateForceTo30 === true,
+                    imsakMinutes: conf.imsakNbMinBeforeFajr > 0
+                                  ? Math.round(conf.imsakNbMinBeforeFajr) : 0
                 });
             } catch (e) {
                 onError("Failed to parse confData JSON: " + e);
@@ -717,12 +719,14 @@ var PRAYER_NAMES = {
 /* Small UI strings that follow the prayer-name language setting rather
  * than the system locale (no gettext catalogs are shipped). */
 var UI_STRINGS = {
-    en: { inPrefix: "in",   tomorrow: "tomorrow",
+    en: { inPrefix: "in",   tomorrow: "tomorrow", imsak: "Imsak", subh: "Subh",
           h: "h", m: "m", s: "s", am: "AM", pm: "PM" },
     // \u0635 / \u0645 (sabahan / masa'an): CLDR's Arabic day periods
     ar: { inPrefix: "\u0628\u0639\u062F", tomorrow: "\u063A\u062F\u064B\u0627",
+          imsak: "\u0627\u0644\u0625\u0645\u0633\u0627\u0643",
+          subh: "\u0627\u0644\u0635\u0628\u062D",
           h: "\u0633", m: "\u062F", s: "\u062B", am: "\u0635", pm: "\u0645" },
-    fr: { inPrefix: "dans", tomorrow: "demain",
+    fr: { inPrefix: "dans", tomorrow: "demain", imsak: "Imsak", subh: "Sobh",
           h: "h", m: "min", s: "s", am: "AM", pm: "PM" }
 };
 
@@ -750,29 +754,81 @@ function isArabic(langSetting) {
     return false;
 }
 
-function prayerNames(langSetting) {
+/** first: what the day's first prayer is, from firstPrayer(). */
+function prayerNames(langSetting, first) {
     var lang = langSetting;
     if (lang === "auto" || !PRAYER_NAMES[lang]) {
         var sys = Qt.locale().name.substring(0, 2);
         lang = PRAYER_NAMES[sys] ? sys : "en";
     }
-    return PRAYER_NAMES[lang];
+    var names = PRAYER_NAMES[lang];
+    return first === "imsak" ? [UI_STRINGS[lang].imsak].concat(names.slice(1)) : names;
 }
 
 /* A calendar day is [fajr, shuruq, dhuhr, asr, maghrib, isha], except at
  * mosques that display Imsak (displayingSabahImsak), whose days carry it
- * first: [imsak, fajr, shuruq, dhuhr, asr, maghrib, isha]. The widget
- * doesn't show Imsak, so drop it. The length is checked per day rather
- * than through the mosque setting, since a mosque can limit Imsak to a
- * date range (sabahImsakStartDate/EndDate). */
-function timesForDate(calendar, date) {
+ * first: [imsak, sabah, shuruq, dhuhr, asr, maghrib, isha]. On those days,
+ * as in Turkish calendars, Imsak is dawn: the fast and the time of the
+ * morning prayer start there, and Sabah is when the mosque calls it. The
+ * length is checked per day rather than through the mosque setting, since a
+ * mosque can limit this to a date range (sabahImsakStartDate/EndDate). */
+function _calendarDay(calendar, date) {
     if (!calendar || calendar.length !== 12) return null;
     var month = calendar[date.getMonth()];
     if (!month) return null;
     var day = month[String(date.getDate())];
     if (!day) return null;
-    if (day.length === 7) return day.slice(1);
-    return day.length === 6 ? day : null;
+    return day.length === 6 || day.length === 7 ? day : null;
+}
+
+/**
+ * The day's six times, first prayer to Isha. The first is Fajr, or Imsak on
+ * a day that lists both Imsak and Sabah; firstPrayer() tells which.
+ */
+function timesForDate(calendar, date) {
+    var day = _calendarDay(calendar, date);
+    return day && day.length === 7 ? [day[0]].concat(day.slice(2)) : day;
+}
+
+/** What the first of timesForDate() is: "fajr" or "imsak". */
+function firstPrayer(calendar, date) {
+    var day = _calendarDay(calendar, date);
+    return day && day.length === 7 ? "imsak" : "fajr";
+}
+
+/**
+ * The time next to the first prayer, shown like sunrise and never the next
+ * prayer, as { kind, time: "HH:MM" }, or null when the day has none:
+ *
+ *  - "subh", after Imsak, on a day that lists both;
+ *  - "imsak", minutesBefore (the mosque's imsakNbMinBeforeFajr) minutes
+ *    before Fajr, a precaution; 0 means the mosque publishes none.
+ *
+ * The calendar comes first, as in Mawaqit's own library (mawaqit-js).
+ */
+function extraTime(calendar, date, minutesBefore) {
+    var day = _calendarDay(calendar, date);
+    if (!day) return null;
+    if (day.length === 7) return { kind: "subh", time: day[1] };
+    if (!(minutesBefore > 0)) return null;
+    var fajr = day[0].split(":");
+    var at = parseInt(fajr[0], 10) * 60 + parseInt(fajr[1], 10) - minutesBefore;
+    if (!(at >= 0)) return null;
+    var h = Math.floor(at / 60);
+    var m = at % 60;
+    return { kind: "imsak",
+             time: (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m };
+}
+
+/** Whether any day of the calendar lists both Imsak and Sabah. */
+function listsSubh(calendar) {
+    if (!calendar || calendar.length !== 12) return false;
+    for (var m = 0; m < 12; m++) {
+        for (var d in calendar[m]) {
+            if (calendar[m][d] && calendar[m][d].length === 7) return true;
+        }
+    }
+    return false;
 }
 
 function parseHM(hm, baseDate) {
@@ -789,7 +845,8 @@ function nextPrayer(calendar, now) {
         var idx = order[i];
         var t = parseHM(today[idx], now);
         if (t > now) {
-            return { index: idx, time: today[idx], date: t, tomorrow: false };
+            return { index: idx, time: today[idx], date: t, tomorrow: false,
+                     first: firstPrayer(calendar, now) };
         }
     }
     var tmrw = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
@@ -799,9 +856,11 @@ function nextPrayer(calendar, now) {
         // Reuse today's Fajr time as tomorrow's estimate rather than
         // showing nothing; the refetch at midnight corrects it.
         return { index: 0, time: today[0], date: parseHM(today[0], tmrw),
-                 tomorrow: true, estimated: true };
+                 tomorrow: true, estimated: true,
+                 first: firstPrayer(calendar, now) };
     }
-    return { index: 0, time: tTimes[0], date: parseHM(tTimes[0], tmrw), tomorrow: true };
+    return { index: 0, time: tTimes[0], date: parseHM(tTimes[0], tmrw), tomorrow: true,
+             first: firstPrayer(calendar, tmrw) };
 }
 
 /**

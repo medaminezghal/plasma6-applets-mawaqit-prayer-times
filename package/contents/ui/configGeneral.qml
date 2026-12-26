@@ -18,6 +18,8 @@ KCM.SimpleKCM {
     property string cfg_labelLanguage
     property alias cfg_use24h: use24hCheck.checked
     property alias cfg_showSunrise: sunriseCheck.checked
+    property alias cfg_showImsak: imsakCheck.checked
+    property alias cfg_showSubh: subhCheck.checked
     property alias cfg_refreshDays: refreshSpin.value
 
     // Cache keys: declared so the dialog doesn't warn about unknown initial
@@ -29,6 +31,7 @@ KCM.SimpleKCM {
     property string cfg_lastFetch
     property int cfg_cachedHijriAdjustment
     property bool cfg_cachedHijriForce30
+    property int cfg_cachedImsakMinutes
 
     // Called by Plasma's config dialog before it writes the cfg_ keys back.
     // Keys are written in main.xml order, mosqueSlug first: switching
@@ -53,6 +56,7 @@ KCM.SimpleKCM {
         cfg_lastFetch = switching ? "" : live.lastFetch;
         cfg_cachedHijriAdjustment = switching ? 0 : live.cachedHijriAdjustment;
         cfg_cachedHijriForce30 = switching ? false : live.cachedHijriForce30;
+        cfg_cachedImsakMinutes = switching ? 0 : live.cachedImsakMinutes;
     }
 
     // Keep the cache keys in step with the widget while the dialog is open.
@@ -67,9 +71,23 @@ KCM.SimpleKCM {
         function onLastFetchChanged() { page.cfg_lastFetch = Plasmoid.configuration.lastFetch; }
         function onCachedHijriAdjustmentChanged() { page.cfg_cachedHijriAdjustment = Plasmoid.configuration.cachedHijriAdjustment; }
         function onCachedHijriForce30Changed() { page.cfg_cachedHijriForce30 = Plasmoid.configuration.cachedHijriForce30; }
+        function onCachedImsakMinutesChanged() { page.cfg_cachedImsakMinutes = Plasmoid.configuration.cachedImsakMinutes; }
     }
 
     /* --------------------------- state ------------------------------ */
+    // Whether the saved mosque lists both Imsak and Subh on some days. Not
+    // known for another mosque until it is applied and its calendar arrives.
+    readonly property bool mosqueListsSubh: {
+        if (cfg_cachedCalendar === "" || cfg_mosqueSlug !== Plasmoid.configuration.mosqueSlug) {
+            return false;
+        }
+        try {
+            return Mawaqit.listsSubh(JSON.parse(cfg_cachedCalendar));
+        } catch (e) {
+            return false;
+        }
+    }
+
     property string statusText: ""
     property bool statusIsError: false
 
@@ -730,6 +748,36 @@ KCM.SimpleKCM {
             QQC2.CheckBox {
                 id: sunriseCheck
                 text: i18n("Show sunrise (Shuruq)")
+            }
+
+            QQC2.CheckBox {
+                id: imsakCheck
+                text: i18n("Show Imsak before Fajr")
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+                text: i18n("Only appears if your mosque publishes it, in the Classic, Sundial, Cards and Horizon layouts.")
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                opacity: 0.7
+                wrapMode: Text.WordWrap
+            }
+
+            QQC2.CheckBox {
+                id: subhCheck
+                visible: page.mosqueListsSubh
+                text: i18n("Show Subh after Imsak")
+            }
+
+            QQC2.Label {
+                visible: page.mosqueListsSubh
+                Layout.fillWidth: true
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+                text: i18n("Your mosque lists both. Imsak is then the first prayer and always shown; Subh appears in the Classic, Sundial, Cards and Horizon layouts.")
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                opacity: 0.7
+                wrapMode: Text.WordWrap
             }
 
             /* ----------------------- Updates ------------------------ */

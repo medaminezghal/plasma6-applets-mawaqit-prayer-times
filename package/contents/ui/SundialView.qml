@@ -14,12 +14,13 @@ Item {
     id: dial
 
     /* ----------------------------- input ----------------------------- */
-    property var times: null          // ["HH:MM" x 6], Fajr..Isha incl. sunrise
+    property var times: null          // ["HH:MM"], first prayer..Isha incl. sunrise,
+                                      // then the one next to the first prayer, if any
     property var names: []            // prayer names, same order
     property var timeLabels: []       // times as displayed (12/24 h)
     property int nextIndex: -1
     property string countdownText: ""
-    property bool showSunrise: true
+    property var shownIndexes: [0, 1, 2, 3, 4, 5]  // which of them, in order
     property bool boldNext: true
 
     property string fontFamily: ""
@@ -69,7 +70,12 @@ Item {
     }
 
     function shown(i) {
-        return i !== 1 || showSunrise;
+        return shownIndexes.indexOf(i) >= 0;
+    }
+    // Sunrise, or Subh or Imsak next to the first prayer: not a prayer time
+    // of its own, so an outline on the track and a fainter card
+    function minor(i) {
+        return i === 1 || i === 6;
     }
     function pointAt(minutes) {
         var p = Dial.trackPoint(minutes, halfW, halfH, trackRadius);
@@ -107,13 +113,13 @@ Item {
 
     // Card centres, relative to the dial centre, indexed like `times`
     readonly property var cardCentres: {
-        var out = [null, null, null, null, null, null];
+        var out = [null, null, null, null, null, null, null];
         if (!hasTimes || width <= 0 || height <= 0) {
             return out;
         }
         var cards = [];
         var which = [];
-        for (var i = 0; i < 6; ++i) {
+        for (var i = 0; i < times.length; ++i) {
             if (!shown(i)) {
                 continue;
             }
@@ -174,7 +180,7 @@ Item {
      * neighbour gets a thin line back to that point, so it is never in
      * doubt which time on the dial it belongs to. */
     Repeater {
-        model: dial.hasTimes ? 6 : 0
+        model: dial.hasTimes ? dial.times.length : 0
         delegate: Rectangle {
             id: leader
             required property int index
@@ -203,7 +209,7 @@ Item {
 
     /* ------------------------- prayer dots --------------------------- */
     Repeater {
-        model: dial.hasTimes ? 6 : 0
+        model: dial.hasTimes ? dial.times.length : 0
         delegate: Rectangle {
             required property int index
             readonly property point at: dial.pointAt(Dial.toMinutes(dial.times[index]))
@@ -214,10 +220,9 @@ Item {
             radius: width / 2
             x: at.x - width / 2
             y: at.y - height / 2
-            // Sunrise is not a prayer: an outline on the track, not a dot
-            color: index === 1 ? "transparent"
-                               : (isNext ? dial.accentColor : dial.textColor)
-            border.width: index === 1 ? Math.max(1, Math.round(dial.sizeScale)) : 0
+            color: dial.minor(index) ? "transparent"
+                                     : (isNext ? dial.accentColor : dial.textColor)
+            border.width: dial.minor(index) ? Math.max(1, Math.round(dial.sizeScale)) : 0
             border.color: dial.textColor
         }
     }
@@ -249,7 +254,7 @@ Item {
 
     /* ---------------------------- cards ------------------------------ */
     Repeater {
-        model: dial.hasTimes ? 6 : 0
+        model: dial.hasTimes ? dial.times.length : 0
         delegate: Rectangle {
             id: card
             required property int index
@@ -263,7 +268,7 @@ Item {
             y: centre ? Math.round(dial.height / 2 + centre.y - height / 2) : 0
             radius: Math.min(dial.cornerRadius * 1.5, height / 4)
             color: isNext ? dial.accentColor : dial.cardColor
-            opacity: index === 1 ? 0.75 : 1
+            opacity: dial.minor(index) ? 0.75 : 1
 
             Column {
                 anchors.centerIn: parent

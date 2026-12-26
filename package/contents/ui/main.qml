@@ -127,8 +127,10 @@ PlasmoidItem {
     }
 
     property var calendar: null
-    property var todayTimes: null      // [fajr, shuruq, dhuhr, asr, maghrib, isha]
-    property var next: null            // {index, time, date, tomorrow, estimated?}
+    property var todayTimes: null      // [fajr or imsak, shuruq, dhuhr, asr, maghrib, isha]
+    property string todayFirst: "fajr" // which of the two the first one is
+    property var todayExtra: null      // {kind, time}: Subh after Imsak, or Imsak before Fajr
+    property var next: null            // {index, time, date, tomorrow, estimated?, first}
     property string countdown: ""
     property string countdownFull: ""  // with seconds, for the expanded view
     property string countdownHM: ""
@@ -168,9 +170,14 @@ PlasmoidItem {
         return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
     }
 
-    readonly property var names: Mawaqit.prayerNames(Plasmoid.configuration.labelLanguage)
+    readonly property var names: Mawaqit.prayerNames(Plasmoid.configuration.labelLanguage,
+                                                         todayFirst)
     readonly property bool rtl: Mawaqit.isArabic(Plasmoid.configuration.labelLanguage)
-    readonly property string nextName: next ? names[next.index] : ""
+    // Named after its own day: after Isha it is tomorrow's first prayer,
+    // which can be Imsak when today's is Fajr
+    readonly property string nextName: next
+        ? Mawaqit.prayerNames(Plasmoid.configuration.labelLanguage, next.first)[next.index]
+        : ""
     readonly property string nextTimeFormatted: next
         ? Mawaqit.formatTime(next.time, use24h, Plasmoid.configuration.labelLanguage)
         : ""
@@ -275,6 +282,7 @@ PlasmoidItem {
             Plasmoid.configuration.lastFetch = new Date().toISOString();
             Plasmoid.configuration.cachedHijriAdjustment = conf.hijriAdjustment;
             Plasmoid.configuration.cachedHijriForce30 = conf.hijriForce30;
+            Plasmoid.configuration.cachedImsakMinutes = conf.imsakMinutes;
             if (conf.name && conf.name !== slug) {
                 fetchedName = conf.name;
                 Plasmoid.configuration.mosqueName = conf.name;
@@ -342,6 +350,9 @@ PlasmoidItem {
             // object would survive until Fajr and keep saying "tomorrow".
             next = null;
             todayTimes = Mawaqit.timesForDate(calendar, now);
+            todayFirst = Mawaqit.firstPrayer(calendar, now);
+            todayExtra = Mawaqit.extraTime(calendar, now,
+                                           Plasmoid.configuration.cachedImsakMinutes);
             hijriDateText = Mawaqit.formatHijri(
                 now,
                 Plasmoid.configuration.cachedHijriAdjustment,
