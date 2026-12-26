@@ -23,9 +23,29 @@ KCM.SimpleKCM {
     readonly property bool showsAllPrayers: vertical ? cfg_verticalShowAllPrayers
                                                      : cfg_displayMode === "full"
 
-    // Prayer names for the icon legend, in the prayer-name language saved on
-    // the General page
-    readonly property var prayerLabels: Mawaqit.prayerNames(Plasmoid.configuration.labelLanguage)
+    // The icon legend, as [{ icon, name }] in the order of the panel, with
+    // the names in the language saved on the General page. The first prayer
+    // and the time next to it are the ones the mosque has today, from the
+    // saved calendar; like sunrise, that time is explained even when hidden.
+    readonly property var legend: {
+        var c = Plasmoid.configuration;
+        var calendar = null;
+        try {
+            calendar = JSON.parse(c.cachedCalendar);
+        } catch (e) {
+            // none saved yet: the six usual times
+        }
+        var today = new Date();
+        var first = Mawaqit.firstPrayer(calendar, today);
+        var extra = Mawaqit.extraTime(calendar, today, c.cachedImsakMinutes);
+        var kind = extra !== null ? extra.kind : "";
+        var names = Mawaqit.prayerNames(c.labelLanguage, first);
+        var order = kind === "" ? [0] : kind === "imsak" ? [6, 0] : [0, 6];
+        return order.concat([1, 2, 3, 4, 5]).map(function (i) {
+            return { icon: Mawaqit.iconName(i, first, kind),
+                     name: i === 6 ? Mawaqit.uiString(kind, c.labelLanguage) : names[i] };
+        });
+    }
 
     /* ------------------- bound configuration keys ------------------- */
     property alias cfg_panelPopupEnabled: popupCheck.checked
@@ -156,13 +176,11 @@ KCM.SimpleKCM {
             spacing: Kirigami.Units.largeSpacing
 
             Repeater {
-                model: ["fajr", "shuruq", "dhuhr",
-                        "asr", "maghrib", "isha"]
+                model: page.legend
 
                 delegate: ColumnLayout {
                     id: legendCell
-                    required property string modelData
-                    required property int index
+                    required property var modelData
                     spacing: 0
 
                     Kirigami.Icon {
@@ -170,14 +188,14 @@ KCM.SimpleKCM {
                         Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
                         Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
                         source: Qt.resolvedUrl("../icons/"
-                                               + legendCell.modelData + ".svg")
+                                               + legendCell.modelData.icon + ".svg")
                         isMask: true
                         color: Kirigami.Theme.textColor
                     }
 
                     QQC2.Label {
                         Layout.alignment: Qt.AlignHCenter
-                        text: page.prayerLabels[legendCell.index]
+                        text: legendCell.modelData.name
                         font: Kirigami.Theme.smallFont
                         opacity: 0.75
                     }

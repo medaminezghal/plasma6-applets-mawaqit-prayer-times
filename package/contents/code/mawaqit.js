@@ -820,6 +820,18 @@ function extraTime(calendar, date, minutesBefore) {
              time: (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m };
 }
 
+/**
+ * The icon (icons/<name>.svg) of a time by its index: 0-5 as in
+ * timesForDate(), whose first is Fajr or Imsak (first, from firstPrayer()),
+ * and 6 for the extraTime() of kind extraKind. Subh has Fajr's: it is the
+ * same prayer, and no day shows both.
+ */
+function iconName(index, first, extraKind) {
+    if (index === 0) return first === "imsak" ? "imsak" : "fajr";
+    if (index === 6) return extraKind === "imsak" ? "imsak" : "fajr";
+    return ["fajr", "shuruq", "dhuhr", "asr", "maghrib", "isha"][index];
+}
+
 /** Whether any day of the calendar lists both Imsak and Sabah. */
 function listsSubh(calendar) {
     if (!calendar || calendar.length !== 12) return false;
