@@ -52,34 +52,6 @@ Item {
         return d > 0 ? d : 1;
     }
 
-    /* What Classic, Sundial, Cards and Horizon show: the day's six times,
-     * then at index 6 the one next to the first prayer when there is one to
-     * show (root.todayExtra). dayOrder lists the shown ones by index, in
-     * order of time. The Kaaba and the Qalam have the five prayers only. */
-    readonly property var extra: root.todayExtra !== null
-                                 && (root.todayExtra.kind === "subh"
-                                     ? Plasmoid.configuration.showSubh
-                                     : Plasmoid.configuration.showImsak)
-                                 ? root.todayExtra : null
-    readonly property var dayOrder: {
-        var order = extra === null ? [0] : extra.kind === "imsak" ? [6, 0] : [0, 6];
-        return order.concat(Plasmoid.configuration.showSunrise ? [1, 2, 3, 4, 5]
-                                                               : [2, 3, 4, 5]);
-    }
-    readonly property var dayTimes: root.todayTimes && extra !== null
-                                    ? root.todayTimes.concat([extra.time]) : root.todayTimes
-    readonly property var dayNames: extra !== null
-                                    ? root.names.concat([Mawaqit.uiString(extra.kind, Plasmoid.configuration.labelLanguage)])
-                                    : root.names
-    readonly property var dayLabels: {
-        var out = [];
-        for (var i = 0; dayTimes && i < dayTimes.length; ++i) {
-            out.push(Mawaqit.formatTime(dayTimes[i], root.use24h,
-                                        Plasmoid.configuration.labelLanguage));
-        }
-        return out;
-    }
-
     // The Qalam's paper turns dark from a little after Maghrib until a
     // little before sunrise
     readonly property bool qalamNight: root.todayTimes
@@ -726,7 +698,7 @@ Item {
                          && !full.qalamLayout
 
                 Repeater {
-                    model: full.dayOrder
+                    model: root.dayOrder
 
                     delegate: Rectangle {
                         id: prayerRow
@@ -756,7 +728,7 @@ Item {
                             anchors.rightMargin: Kirigami.Units.smallSpacing * 2 * full.sp
 
                             PlasmaComponents3.Label {
-                                text: full.dayNames[prayerRow.prayerIndex]
+                                text: root.dayNames[prayerRow.prayerIndex]
                                 font.family: root.appFontFamily
                                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * full.sp
                                 font.weight: (prayerRow.isNext && root.appBoldNext) ? Font.Bold : Font.Normal
@@ -771,7 +743,7 @@ Item {
                             }
 
                             PlasmaComponents3.Label {
-                                text: root.todayTimes ? full.dayLabels[prayerRow.prayerIndex] : "—"
+                                text: root.todayTimes ? root.dayLabels[prayerRow.prayerIndex] : "—"
                                 font.family: root.appFontFamily
                                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * full.sp
                                 font.weight: (prayerRow.isNext && root.appBoldNext) ? Font.Bold : Font.Normal
@@ -808,14 +780,14 @@ Item {
                 anchors.fill: parent
                 visible: full.sundial
 
-                times: full.dayTimes
-                names: full.dayNames
-                timeLabels: full.dayLabels
+                times: root.dayTimes
+                names: root.dayNames
+                timeLabels: root.dayLabels
                 // On the dial the day wraps round, so after Isha tomorrow's
                 // Fajr is marked too: it is the next point the countdown runs to
                 nextIndex: root.next !== null ? root.next.index : -1
                 countdownText: root.countdownClock
-                shownIndexes: full.dayOrder
+                shownIndexes: root.dayOrder
                 boldNext: root.appBoldNext
 
                 fontFamily: root.appFontFamily
@@ -828,15 +800,15 @@ Item {
                 anchors.fill: parent
                 visible: full.cardsLayout
 
-                times: full.dayTimes
-                names: full.dayNames
-                timeLabels: full.dayLabels
+                times: root.dayTimes
+                names: root.dayNames
+                timeLabels: root.dayLabels
                 // After Isha the countdown runs to tomorrow's Fajr, so that
                 // card is the one marked
                 nextIndex: root.next !== null ? root.next.index : -1
                 countdownText: root.countdownClock
                 progress: root.nextProgress
-                shownIndexes: full.dayOrder
+                shownIndexes: root.dayOrder
                 boldNext: root.appBoldNext
 
                 fontFamily: root.appFontFamily
@@ -911,14 +883,14 @@ Item {
                 anchors.fill: parent
                 visible: full.horizonLayout
 
-                times: full.dayTimes
+                times: root.dayTimes
                 minutes: full.nowMinutes
-                names: full.dayNames
-                timeLabels: full.dayLabels
+                names: root.dayNames
+                timeLabels: root.dayLabels
                 nextIndex: root.next !== null ? root.next.index : -1
                 countdownText: root.countdownClock
                 progress: root.nextProgress
-                shownIndexes: full.dayOrder
+                shownIndexes: root.dayOrder
                 boldNext: root.appBoldNext
 
                 fontFamily: root.appFontFamily

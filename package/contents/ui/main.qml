@@ -182,6 +182,35 @@ PlasmoidItem {
         ? Mawaqit.formatTime(next.time, use24h, Plasmoid.configuration.labelLanguage)
         : ""
 
+    /* What the panel and the Classic, Sundial, Cards and Horizon layouts
+     * show: the day's six times, then at index 6 the one next to the first
+     * prayer when there is one to show (todayExtra). dayOrder lists the shown
+     * ones by index, in order of time. The Kaaba and the Qalam have the five
+     * prayers only. */
+    readonly property var dayExtra: todayExtra !== null
+                                    && (todayExtra.kind === "subh"
+                                        ? Plasmoid.configuration.showSubh
+                                        : Plasmoid.configuration.showImsak)
+                                    ? todayExtra : null
+    readonly property var dayOrder: {
+        var order = dayExtra === null ? [0] : dayExtra.kind === "imsak" ? [6, 0] : [0, 6];
+        return order.concat(Plasmoid.configuration.showSunrise ? [1, 2, 3, 4, 5]
+                                                               : [2, 3, 4, 5]);
+    }
+    readonly property var dayTimes: todayTimes && dayExtra !== null
+                                    ? todayTimes.concat([dayExtra.time]) : todayTimes
+    readonly property var dayNames: dayExtra !== null
+                                    ? names.concat([Mawaqit.uiString(dayExtra.kind, Plasmoid.configuration.labelLanguage)])
+                                    : names
+    readonly property var dayLabels: {
+        var out = [];
+        for (var i = 0; dayTimes && i < dayTimes.length; ++i) {
+            out.push(Mawaqit.formatTime(dayTimes[i], use24h,
+                                        Plasmoid.configuration.labelLanguage));
+        }
+        return out;
+    }
+
     Plasmoid.icon: Qt.resolvedUrl("../icons/mosque.svg").toString()
 
     // When the expanded view paints its own background (a custom one, or the

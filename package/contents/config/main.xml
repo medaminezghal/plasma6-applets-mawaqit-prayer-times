@@ -45,11 +45,11 @@
             <default>true</default>
         </entry>
         <entry name="showImsak" type="Bool">
-            <label>Show Imsak in the full view when the mosque sets it some minutes before Fajr. On days that list both Imsak and Subh, Imsak is the first prayer and always shown</label>
+            <label>Show Imsak when the mosque sets it some minutes before Fajr. On days that list both Imsak and Subh, Imsak is the first prayer and always shown</label>
             <default>true</default>
         </entry>
         <entry name="showSubh" type="Bool">
-            <label>Show Subh in the full view on days that list both Imsak and Subh</label>
+            <label>Show Subh on days that list both Imsak and Subh</label>
             <default>true</default>
         </entry>
         <entry name="showCountdownInPanel" type="Bool">

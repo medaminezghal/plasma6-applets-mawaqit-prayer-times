@@ -28,18 +28,19 @@ MouseArea {
 
     // Vertical panel: the next prayer's own glyph, sized to leave room for
     // the countdown line underneath
-    readonly property var prayerIcons: ["fajr", "shuruq", "dhuhr",
-                                        "asr", "maghrib", "isha"]
     // The next prayer is the only one shown here, so there is nothing for
     // bold to set it apart from: always the regular glyph
     readonly property string nextIcon: root.next !== null
-        ? prayerIcon(root.next.index, false)
+        ? prayerIcon(root.next.index, root.next.first, false)
         : Qt.resolvedUrl("../icons/mosque.svg")
     // A glyph has no font weight, so "bold" is a second copy of each SVG with
     // thicker strokes. The geometry is identical, so the icon does not shift
     // when it becomes the next prayer.
-    function prayerIcon(index, bold) {
-        return Qt.resolvedUrl("../icons/" + prayerIcons[index]
+    // first: whether that day's first prayer is Fajr or Imsak
+    function prayerIcon(index, first, bold) {
+        var name = Mawaqit.iconName(index, first,
+                                    root.dayExtra !== null ? root.dayExtra.kind : "");
+        return Qt.resolvedUrl("../icons/" + name
                               + (bold ? "-bold" : "") + ".svg");
     }
 
@@ -54,9 +55,10 @@ MouseArea {
                                               compact.width - Kirigami.Units.smallSpacing * 2)
                                      * compact.panelScale
 
-    // Prayer indices to render in full mode (sunrise optional)
-    readonly property var shownIndices: Plasmoid.configuration.showSunrise
-                                        ? [0, 1, 2, 3, 4, 5] : [0, 2, 3, 4, 5]
+    // Sunrise, and Subh or Imsak next to the first prayer, are dimmed
+    function isMinor(index) {
+        return index === 1 || index === 6;
+    }
 
     // Appearance shortcuts (resolved in main.qml). Panel text has to fit
     // the panel's thickness, so its size is cut from the thickness and the
@@ -250,7 +252,7 @@ MouseArea {
             }
 
             Repeater {
-                model: compact.shownIndices
+                model: root.dayOrder
                 delegate: ColumnLayout {
                     id: stackCell
                     required property var modelData
@@ -260,18 +262,20 @@ MouseArea {
                     readonly property bool bold: isNext && root.panelBoldNext
                     readonly property color ink: isNext ? root.panelAccentColor
                                                         : root.panelTextColor
-                    readonly property var time: Mawaqit.timeParts(root.todayTimes[modelData],
+                    // dayOrder can grow a moment before dayTimes does
+                    readonly property var time: Mawaqit.timeParts(root.dayTimes[modelData] || "00:00",
                                                                   root.use24h,
                                                                   Plasmoid.configuration.labelLanguage)
                     Layout.alignment: Qt.AlignHCenter
                     spacing: 0
-                    opacity: modelData === 1 ? 0.7 : 1
+                    opacity: compact.isMinor(modelData) ? 0.7 : 1
 
                     Kirigami.Icon {
                         Layout.alignment: Qt.AlignHCenter
                         Layout.preferredWidth: compact.panelIconSide
                         Layout.preferredHeight: compact.panelIconSide
-                        source: compact.prayerIcon(stackCell.modelData, stackCell.bold)
+                        source: compact.prayerIcon(stackCell.modelData, root.todayFirst,
+                                                   stackCell.bold)
                         isMask: true
                         color: stackCell.ink
                     }
@@ -525,7 +529,7 @@ MouseArea {
                     // Only the next prayer is shown, so bold has nothing to
                     // set it apart from
                     source: root.next !== null
-                            ? compact.prayerIcon(root.next.index, false)
+                            ? compact.prayerIcon(root.next.index, root.next.first, false)
                             : ""
                     isMask: true
                     color: root.panelTextColor
@@ -592,7 +596,7 @@ MouseArea {
             }
 
             Repeater {
-                model: compact.shownIndices
+                model: root.dayOrder
                 delegate: RowLayout {
                     id: prayerCell
                     required property var modelData
@@ -601,7 +605,7 @@ MouseArea {
                                                    && !root.next.tomorrow
                     Layout.alignment: Qt.AlignVCenter
                     spacing: Kirigami.Units.smallSpacing
-                    opacity: modelData === 1 ? 0.7 : 1
+                    opacity: compact.isMinor(modelData) ? 0.7 : 1
 
                     // Sibling of the text column, not part of it: the next
                     // prayer's cell grows downwards by a countdown line, and
@@ -614,7 +618,7 @@ MouseArea {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.preferredWidth: compact.panelIconSide
                         Layout.preferredHeight: compact.panelIconSide
-                        source: compact.prayerIcon(prayerCell.modelData,
+                        source: compact.prayerIcon(prayerCell.modelData, root.todayFirst,
                                                    prayerCell.isNext && root.panelBoldNext)
                         isMask: true
                         color: prayerCell.isNext ? root.panelAccentColor
@@ -636,10 +640,8 @@ MouseArea {
                             topPadding: compact.inkTopPad(font.pixelSize)
                             bottomPadding: compact.inkBottomPad(font.pixelSize)
                             text: (compact.useIcons
-                                   ? "" : root.names[prayerCell.modelData] + " ")
-                                  + Mawaqit.formatTime(root.todayTimes[prayerCell.modelData],
-                                                       root.use24h,
-                                                       Plasmoid.configuration.labelLanguage)
+                                   ? "" : root.dayNames[prayerCell.modelData] + " ")
+                                  + root.dayLabels[prayerCell.modelData]
                             font.family: compact.appFont
                             font.weight: (prayerCell.isNext && root.panelBoldNext)
                                          ? Font.Bold : Font.Normal

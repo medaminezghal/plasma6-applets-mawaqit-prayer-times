@@ -758,7 +758,7 @@ KCM.SimpleKCM {
             QQC2.Label {
                 Layout.fillWidth: true
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 22
-                text: i18n("Only appears if your mosque publishes it, in the Classic, Sundial, Cards and Horizon layouts.")
+                text: i18n("Only appears if your mosque publishes it, in the panel and in the Classic, Sundial, Cards and Horizon layouts.")
                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                 opacity: 0.7
                 wrapMode: Text.WordWrap
@@ -774,7 +774,7 @@ KCM.SimpleKCM {
                 visible: page.mosqueListsSubh
                 Layout.fillWidth: true
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 22
-                text: i18n("Your mosque lists both. Imsak is then the first prayer and always shown; Subh appears in the Classic, Sundial, Cards and Horizon layouts.")
+                text: i18n("Your mosque lists both. Imsak is then the first prayer and always shown; Subh appears in the panel and in the Classic, Sundial, Cards and Horizon layouts.")
                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                 opacity: 0.7
                 wrapMode: Text.WordWrap

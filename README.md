@@ -22,8 +22,8 @@ exact timetable your mosque publishes on [mawaqit.net](https://mawaqit.net)
 - **Two display modes**: full daily timetable, or only the next prayer
 - **Icons instead of names**: the horizontal strip can swap each prayer name
   for its own glyph — first light, sunrise, zenith, shadow, sunset, night —
-  which frees up a lot of panel width. The settings show the six icons with
-  their names so nothing has to be guessed
+  which frees up a lot of panel width; Imsak is a crossed-out cup. The
+  settings show the icons with their names so nothing has to be guessed
 - **Six layouts for the desktop widget and the popup**: Classic, Sundial,
   Cards, Horizon (over al-Masjid al-Aqsa or al-Masjid an-Nabawi), Kaaba
   and Qalam — see the [Gallery](#gallery). Switching layout never resizes
@@ -49,10 +49,10 @@ exact timetable your mosque publishes on [mawaqit.net](https://mawaqit.net)
   system language
 - 12/24-hour format (with ص/م in Arabic), optional sunrise (Shuruq) row
 - **Imsak**: if your mosque publishes it a few minutes before Fajr, the
-  Classic, Sundial, Cards and Horizon layouts can show it. Some mosques, in
-  Türkiye for example, list Imsak and Subh (Sabah) as two separate times;
-  Imsak is then the first prayer, in the panel and the countdown too, and
-  Subh an optional time after it, like sunrise
+  panel and the Classic, Sundial, Cards and Horizon layouts can show it. Some
+  mosques, in Türkiye for example, list Imsak and Subh (Sabah) as two separate
+  times; Imsak is then the first prayer, in the panel and the countdown too,
+  and Subh an optional time after it, like sunrise
 
 ## Gallery
 
